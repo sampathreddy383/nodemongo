@@ -1,0 +1,16 @@
+{
+  "name": "commercebackend",
+  "version": "1.0.0",
+  "description": "practice backend with express and mongodb",
+  "keywords": [
+    "javascript",
+    "backend"
+  ],
+  "license": "ISC",
+  "author": "sampath",
+  "type": "commonjs",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  }
+}
