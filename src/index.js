@@ -2,18 +2,19 @@ import mongoose from 'mongoose'
 import { DB_name } from './constants.js';
 import { connectDB } from './db/index.js';
 import dotenv from 'dotenv'
-import http from 'http'
-
+import express from "express"
 const server=http.createServer((req,res)=>{})
 dotenv.config({
     path:'./env'
 })
 
-server.listen(`${process.env.PORT}`,()=>console.log("Server started at 3000"))
+const app=express()
 
 
+connectDB().then(()=>{
+    app.listen(process.env.PORT||8000,()=>console.log(`Server started at :${process.env.PORT}||8000`))
 
-connectDB()
+}).catch(err=>console.log("DB connection failed"))
 
 
 /*
