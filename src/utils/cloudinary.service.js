@@ -61,11 +61,15 @@ cloudinary.config({
                 resource_type:"auto"
             })
             console.log("File uploaded to cloudinary successfully",result.url)
-
+            fs.unlinkSync(filepath)
             return result
         }
         catch(err){
-            fs.unlinkSync(filepath)//remove the locally saved file from files if the upload fails
+            if(filepath){
+
+                 fs.unlinkSync(filepath)//remove the locally saved file from files if the upload fails
+            }
+           
             console.log("Error occured while uploading a file",err)
         }
 

@@ -16,26 +16,38 @@ const registerUser=asyncHandler(async (req,res)=>{
      //return response
      const {username,email,fullname,password}=req.body
 
-     console.log(username,password,fullname,email)
+    //  console.log(username,password,fullname,email)
     //  if(fullName.trim().length==0){
     //     throw new ApiError(400,"fullName is required and cannot be empty",)
     //  }
 
     //advanced way to check conditions
-    if([username,password,fullName,email].some(field=>field?.trim()==="")){
+    if([username,password,fullname,email].some(field=>field?.trim()==="")){
         throw new ApiError(400,"All fields are required")
     }
 
-    const existingUser=User.findOne({
+    const existingUser= await User.findOne({
         $or:[{username},{email}]
     })
+    // console.log(existingUser)
 
     if(existingUser){
         throw new ApiError(409,"User with email or password already exists")
     }
+    
+    const avatarlocalPath=req.files?.avatar?.[0]?.path;
+    const coverImagepath=req.files?.coverimage?.[0]?.path||"";
 
-    const avatarlocalPath=req.fields?.avatar[0]?.path;
-    const coverImagepath=req.fields?.coverimage[0]?.path;
+//readable equivalent for coverimage check
+/*
+    let coverImagepath
+    if(req.files&&Array.isArray(req.files.avatar)&&req.files.avatar.length>0&&req.files.avatar[0].path){
+        coverImagepath=req.files.avatar.coverimage[0].path
+
+    }
+        */
+
+    // console.log(avatarlocalPath,coverImagepath)
     if(!avatarlocalPath){
         throw new ApiError(400,"Avatar is required")
     }
