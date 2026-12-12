@@ -3,23 +3,24 @@ import { ApiError } from "../utils/ApiErrors.js";
 import {User} from '../models/user.models.js'
 import { uploadonCLoudinary } from "../utils/cloudinary.service.js";
 import { ApiResonse } from "../utils/ApiResponse.js";
+import jwt from 'jsonwebtoken'
 
 
 
 const generateAccessAndRefreshtokens=async(user)=>{
 
     const {_id}=user
-    console.log(_id,user)
-        console.log("methods available",Object.keys(user.schema.methods))
+    // console.log(_id,user)
+    //     console.log("methods available",Object.keys(user.schema.methods))
     
     try{
         // await User.findById(_id)
-        console.log(user.generateAccessToken,user.generateRefreshToken)
+        // console.log(user.generateAccessToken,user.generateRefreshToken)
         const accessToken=await user?.generateAccessToken()
         const refreshToken=await user?.generateRefreshToken()
 
         user.refreshToken=refreshToken
-        console.log(accessToken,refreshToken)
+        // console.log(accessToken,refreshToken)
        await user.save({validateBeforeSave:false})
 
        return {accessToken,refreshToken}
@@ -28,7 +29,7 @@ const generateAccessAndRefreshtokens=async(user)=>{
 
     }
     catch(err){
-        console.log("err at generateaccessrefresh",err)
+        // console.log("err at generateaccessrefresh",err)
         throw new ApiError(500,"Something went wrong while creating access token")
     }
 
@@ -121,7 +122,7 @@ const loginUser=asyncHandler(async(req,res,next)=>{
     //send tokens as cookie values not jon values to store in frontend
 
     const {email,username,password}=req.body
-    console.log(email,username,password)
+    // console.log(email,username,password)
 
     if(!(username||email)){
         throw new ApiError(400,"username or email is required")
@@ -143,8 +144,8 @@ const loginUser=asyncHandler(async(req,res,next)=>{
     }
 
    const {accessToken,refreshToken}= await generateAccessAndRefreshtokens(findUser)
-   console.log("accesstoken",accessToken)
-   console.log("refreshtoken",refreshToken)
+//    console.log("accesstoken",accessToken)
+//    console.log("refreshtoken",refreshToken)
 
 
    //To use inbuilt methods of a schema, search for the user against id, email or password,then,
@@ -196,6 +197,46 @@ const logoutUser=asyncHandler(async (req,res)=>{
 
 }
 )
+
+export const refreshAccessToken=asyncHandler(async (req,res)=>{
+    try{
+        const incomingtoken=req.cookies.refreshToken||req.body.refreshToken
+    if(!incomingrefreshtoken){
+        throw new ApiError(401,"Unauthorized request, No refresh Token passed from client")
+    }
+    const decodedtoken=jwt.verify(incomingrefreshtoken,process.env.REFRESH_TOKEN_SECRET)
+
+
+    const findUser=await User.findById(decodedtoken?._id)
+    if(!findUser){
+        throw new ApiError(401,"Invalid refresh Token")
+    }
+
+    if(incomingRefreshToken!==findUser.refreshToken){
+        throw new ApiError(401,"Refresh Token is expired or used")
+    }
+    const options={
+    httpOnly:true,
+    secure:true,
+    sameSite:"strict",
+    maxAge:(7*24*60*60*1000)
+   }
+    const {accessToken,refreshToken}=await generateAccessAndRefreshtokens(findUser._id)
+
+    res.status(200)
+    .cookie("accessToken",accessToken,options)
+    .cookie("refreshToken",refreshToken,options)
+    .json(
+        new ApiResonse(200,{refreshToken,accessToken},"Access token refreshed")
+    )
+    }
+    catch(err){
+        console.log(err)
+        throw new ApiError(401,error?.message||"Invalid incoming refresh token")
+    }
+    
+
+})
 
 
 
