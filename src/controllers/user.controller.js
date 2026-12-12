@@ -4,6 +4,35 @@ import {User} from '../models/user.models.js'
 import { uploadonCLoudinary } from "../utils/cloudinary.service.js";
 import { ApiResonse } from "../utils/ApiResponse.js";
 
+
+
+const generateAccessAndRefreshtokens=async(user)=>{
+
+    const {_id}=user
+    console.log(_id,user)
+        console.log("methods available",Object.keys(user.schema.methods))
+    
+    try{
+        // await User.findById(_id)
+        console.log(user.generateAccessToken,user.generateRefreshToken)
+        const accessToken=await user?.generateAccessToken()
+        const refreshToken=await user?.generateRefreshToken()
+
+        user.refreshToken=refreshToken
+        console.log(accessToken,refreshToken)
+       await user.save({validateBeforeSave:false})
+
+       return {accessToken,refreshToken}
+
+    
+
+    }
+    catch(err){
+        console.log("err at generateaccessrefresh",err)
+        throw new ApiError(500,"Something went wrong while creating access token")
+    }
+
+}
 const registerUser=asyncHandler(async (req,res)=>{
      //get user details from frontend
      //validation of details- not empty and inline with db rules set
@@ -29,9 +58,12 @@ const registerUser=asyncHandler(async (req,res)=>{
     const existingUser= await User.findOne({
         $or:[{username},{email}]
     })
-    // console.log(existingUser)
+   
+
+    // console.log(existingUser,"existinguser")
 
     if(existingUser){
+        
         throw new ApiError(409,"User with email or password already exists")
     }
     
@@ -80,8 +112,92 @@ return res.status(201).json(
 )
 })
 
+const loginUser=asyncHandler(async(req,res,next)=>{
+
+    //retrieve data from re.body
+    //check if user is present in db using email or username
+    //passowrd check
+    //access and refresh token storage and check
+    //send tokens as cookie values not jon values to store in frontend
+
+    const {email,username,password}=req.body
+    console.log(email,username,password)
+
+    if(!(username||email)){
+        throw new ApiError(400,"username or email is required")
+    }
+
+    const findUser=await User.findOne({
+        $or:[{username},{email}]
+    })
+    
+   
+    if(!findUser){
+        throw new ApiError(404,"No user exists with the credentials")
+    }
+
+    const isPasswordvalid=await findUser.isPasswordCorrect(password)
+
+    if(!isPasswordvalid){
+        throw new ApiError(404,"Invalid user credentials")
+    }
+
+   const {accessToken,refreshToken}= await generateAccessAndRefreshtokens(findUser)
+   console.log("accesstoken",accessToken)
+   console.log("refreshtoken",refreshToken)
+
+
+   //To use inbuilt methods of a schema, search for the user against id, email or password,then,
+   //use select method to pool only required properties ofuser
+
+   //point to remember: We can  not use the inbuilt methods by using an instance of user from above, refer commented code below userdetailstopass
+   
+   const userdetailstopass=await User.findOne({
+    $or:[{username},{email}]
+   }).select("-password")
+//    findUser.select("-password -refreshToken")
+
+   const options={
+    httpOnly:true,
+    secure:true,
+    sameSite:"strict",
+    maxAge:(7*24*60*60*1000)
+   }
+
+   return res.status(200)
+   .cookie("accessToken",accessToken,options)
+   .cookie("refreshToken",refreshToken,options)
+   .json(
+    new ApiResonse(200,{"user":userdetailstopass,accessToken,refreshToken},"User logged in successfully")
+   )
+
+
+
+})
+
+const logoutUser=asyncHandler(async (req,res)=>{
+    await User.findByIdAndUpdate(req.user._id,{
+        $set:{
+            refreshToken:undefined
+        }
+    })
+     const options={
+    httpOnly:true,
+    secure:true,
+    sameSite:"strict",
+    maxAge:(7*24*60*60*1000)
+   }
+
+   res.status(200)
+   .clearCookie("accessToken",options)
+   .clearCookie("refreshToken",options)
+   .json(new ApiResonse(200,{},"Logout Successful"))
+
+
+}
+)
 
 
 
 
-export {registerUser}
+export {registerUser,loginUser,logoutUser}
