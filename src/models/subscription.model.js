@@ -1,0 +1,16 @@
+import mongoose,{Schema} from 'mongoose'
+
+
+const subsriptionSchema=new mongoose.Schema({
+    subsriber:{
+        type:Schema.Types.ObjectId, //person who is subscibing
+        ref:"User"
+    },
+    channel:{
+        type:Schema.Types.ObjectId,
+        ref:"User"
+    }
+},
+{timseStamps:true})
+
+export const subscription=mongoose.model("subscription",subsriptionSchema)

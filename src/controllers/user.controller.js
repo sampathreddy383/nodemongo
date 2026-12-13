@@ -200,10 +200,11 @@ const logoutUser=asyncHandler(async (req,res)=>{
 
 export const refreshAccessToken=asyncHandler(async (req,res)=>{
     try{
-        const incomingtoken=req.cookies.refreshToken||req.body.refreshToken
+        const incomingrefreshtoken=req.cookies.refreshToken||req.body.refreshToken
     if(!incomingrefreshtoken){
         throw new ApiError(401,"Unauthorized request, No refresh Token passed from client")
     }
+    
     const decodedtoken=jwt.verify(incomingrefreshtoken,process.env.REFRESH_TOKEN_SECRET)
 
 
@@ -212,7 +213,7 @@ export const refreshAccessToken=asyncHandler(async (req,res)=>{
         throw new ApiError(401,"Invalid refresh Token")
     }
 
-    if(incomingRefreshToken!==findUser.refreshToken){
+    if(incomingrefreshToken!==findUser.refreshToken){
         throw new ApiError(401,"Refresh Token is expired or used")
     }
     const options={
