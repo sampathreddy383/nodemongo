@@ -198,7 +198,7 @@ const logoutUser=asyncHandler(async (req,res)=>{
 }
 )
 
-export const refreshAccessToken=asyncHandler(async (req,res)=>{
+const refreshAccessToken=asyncHandler(async (req,res)=>{
     try{
         const incomingrefreshtoken=req.cookies.refreshToken||req.body.refreshToken
     if(!incomingrefreshtoken){
@@ -233,13 +233,87 @@ export const refreshAccessToken=asyncHandler(async (req,res)=>{
     }
     catch(err){
         console.log(err)
-        throw new ApiError(401,error?.message||"Invalid incoming refresh token")
+        throw new ApiError(401,err?.message||"Invalid incoming refresh token")
     }
     
 
 })
 
+const changeCurrentPassword=asyncHandler(async(req,res)=>{
+    const {oldPassword,newPassword}=req.body
+    const user=await User.findById(req.user?._id)
+    const ispasswordcorrect=await user.isPasswordCorrect(oldPassword)
+    if(!ispasswordcorrect){
+        throw new ApiError(400,"invalid password")
+    }
+    user.password=newPassword
+    await user.save({validateBeforeSave:false})
+
+    return res.status(200).json({
+        message:"Password updated"
+    })
+    
+})
+
+const getCurrentUser=asyncHandler(async(req,res)=>{
+    return res.status(200).json(
+        new ApiResonse(200,req.user,"current user fetchedd successfully")
+    )
+})
+
+const updateAccountDetails=asyncHandler(async(req,res)=>{
+    const {fullname,email}=req.body
+    if(!fullname||!email){
+        throw  new ApiError(400,"All fields are required")
+    }
+
+   const user= await User.findByIdAndUpdate(req.user?._id,{
+        $set:{
+            fullname,email
+        }
+    }).select("-password -refreshToken")
+
+    return res.status(200).json(new ApiResonse(200,user,"Account details updated successfully"))
+})
+
+const updateuseravatar=asyncHandler(async(req,res)=>{
+    const avatarpath=req.file?.path
+    if(!avatarpath){
+        throw new ApiError(400,"Avatar file not uploaded")
+    }
+    const avatarfromcloudinary=await uploadonCLoudinary(avatarpath)
+    if(!avatarfromcloudinary.url){
+        throw new ApiError(400,"Error while uploading file")
+    }
+    
+    const user=await User.findByIdAndUpdate(req.user?._id,{
+        $set:{avatar:avatarfromcloudinary.url},
+    },{returnDocument:"after"}).select("-password -refreshToken")
+
+
+    res.status(200).json(new ApiResonse(200,user,"Avatar updated successfully"))
+
+})
+
+const updateusercoverimage=asyncHandler(async(req,res)=>{
+    const coverimagepath=req.file?.path
+    if(!coverimagepath){
+        throw new ApiError(400,"Coverimage file not uploaded")
+    }
+    const coverimagefromcloudinary=await uploadonCLoudinary(coverimagepath)
+    if(!coverimagefromcloudinary.url){
+        throw new ApiError(400,"Error while uploading file")
+    }
+    
+    await User.findByIdAndUpdate(req.user?._id,{
+        $set:{coverimage:coverimagefromcloudinary.url},
+    },{returnDocument:"after"}).select("-password -refreshToken")
+
+
+    res.status(200).json(new ApiResonse(200,user,"Coverimage updated successfully"))
+})
 
 
 
-export {registerUser,loginUser,logoutUser}
+
+export {registerUser,loginUser,logoutUser,refreshAccessToken,changeCurrentPassword,getCurrentUser,updateAccountDetails,updateuseravatar,updateusercoverimage}
