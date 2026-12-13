@@ -8,7 +8,7 @@ const subsriptionSchema=new mongoose.Schema({
     },
     channel:{
         type:Schema.Types.ObjectId,
-        ref:"User"
+        ref:"User"  //to whom person is subscribibg
     }
 },
 {timseStamps:true})
