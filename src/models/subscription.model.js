@@ -2,7 +2,7 @@ import mongoose,{Schema} from 'mongoose'
 
 
 const subsriptionSchema=new mongoose.Schema({
-    subsriber:{
+    subscriber:{
         type:Schema.Types.ObjectId, //person who is subscibing
         ref:"User"
     },

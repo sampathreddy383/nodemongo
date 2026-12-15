@@ -304,7 +304,7 @@ const updateusercoverimage=asyncHandler(async(req,res)=>{
     if(!coverimagefromcloudinary.url){
         throw new ApiError(400,"Error while uploading file")
     }
-    
+     
     await User.findByIdAndUpdate(req.user?._id,{
         $set:{coverimage:coverimagefromcloudinary.url},
     },{returnDocument:"after"}).select("-password -refreshToken")
@@ -314,6 +314,141 @@ const updateusercoverimage=asyncHandler(async(req,res)=>{
 })
 
 
+const getUserChannelProfile=asyncHandler(async(req,res)=>{
+    const {username}=req.params
+    if(!username?.trim()){
+        throw new Error(new ApiError(400,"username incorrect"))
+    }
+
+    const channeldetails=await User.aggregate([
+        {
+        $match:{
+            username:username?.toLowerCase()
+        },
+    },
+    {
+        $lookup:{
+            from :"subscriptions",
+            localField:"_id",
+            foreignField:"channel",          
+            as:"subcsribers"
+        }
+    },
+    {
+        $lookup:{
+            from :"subscriptions",
+            localField:"_id",
+            foreignField:"subscriber",
+            as:"subscribedTo"
+        }
+    },
+    {
+        $addFields:{
+            subscribersCount:{
+                $size:"$subscribers"
+            },
+            channelsubscribedToCount:{
+                $size:"$subscribedTo"
+            },
+            isSubscribed:{
+                $cond:{
+                    if:{$in:[req.user?._id,"$subscribers.subscriber"]},
+                    then:true,
+                    else:false
+                }
+            }
+        }
+    },
+    {
+        $project:{
+            fullName:1,
+            username:1,
+            avatar:1,
+            coverimage:1,
+            isSubscribed:1,
+            subscribersCount:1,
+            channelsubscribedToCount:1,
+            email:1
+        }
+    }
+    
+
+])
+console.log(channeldetails)
+
+if(!channeldetails?.length){
+    throw new ApiError(404,"Channel does not exist")
+}
+
+res.status(200).json(new ApiResonse(200,channeldetails[0],"user channel fetched"))
+
+})
 
 
-export {registerUser,loginUser,logoutUser,refreshAccessToken,changeCurrentPassword,getCurrentUser,updateAccountDetails,updateuseravatar,updateusercoverimage}
+const getWatchHistory=asyncHandler(async(req,res)=>{
+
+    const user=await User.aggregate([
+        {
+            $match:{
+                _id:new mongoose.Types.ObjectId(req.user._id)
+            }
+        },
+        {
+            $lookup:{
+                from:"videos",
+                localField:"watchhistory",
+                foreignField:"_id",
+                as:"watchHistory",
+                pipeline:[
+                    {
+                        $lookup:{
+                            from:"users",
+                            localField:"owner",
+                            foreignField:"_id",
+                            as:"owner",
+                            pipeline:[
+                                {
+                                    $project:{
+                                        fullname:1,
+                                        username:1,
+                                        avatar:1
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    {
+                        $addFields:{
+                            owner:{
+                                $first:"owner"
+                            }
+                        }
+                    }
+                ]
+            }
+        }
+    ])
+
+    return res.status(200).json(
+        new ApiResonse(200,user[0].watchHistory,"Watch History fetched successfully")
+    )
+})
+
+
+
+
+
+
+
+export {registerUser,
+    loginUser,
+    logoutUser,
+    refreshAccessToken,
+    changeCurrentPassword,
+    getCurrentUser,
+    updateAccountDetails,
+    updateuseravatar,
+    updateusercoverimage,
+    getUserChannelProfile,
+    getWatchHistory
+}

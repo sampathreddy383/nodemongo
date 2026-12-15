@@ -31,7 +31,7 @@ const userSchema=new Schema({
     coverimage:{
         type:String
     },
-    watchHistory:{
+    watchhistory:{
         type:[{type:Schema.Types.ObjectId}],
         ref:"video"
     },
